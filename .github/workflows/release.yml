@@ -98,6 +98,7 @@ jobs:
           image: ${{ env.IMAGE }}@${{ steps.push.outputs.digest }}
           format: spdx-json
           output-file: sbom.spdx.json
+          upload-release-assets: false   # the publish job attaches it, with the right permissions
       - uses: sigstore/cosign-installer@v3
       - name: Sign the image and attach the SBOM
         run: |
