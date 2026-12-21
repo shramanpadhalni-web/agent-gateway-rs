@@ -22,7 +22,7 @@ jobs:
           # Linux builds run in Debian 12 so they match the runtime image's glibc.
           - { os: ubuntu-24.04, container: "rust:1-bookworm", target: x86_64-unknown-linux-gnu, arch: amd64 }
           - { os: ubuntu-24.04-arm, container: "rust:1-bookworm", target: aarch64-unknown-linux-gnu, arch: arm64 }
-          - { os: macos-14, target: aarch64-apple-darwin }
+          - { os: macos-15, target: aarch64-apple-darwin }
           - { os: windows-2022, target: x86_64-pc-windows-msvc }
     runs-on: ${{ matrix.os }}
     container: ${{ matrix.container }}
