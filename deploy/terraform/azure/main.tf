@@ -82,7 +82,8 @@ resource "azurerm_kubernetes_cluster" "aks" {
   azure_policy_enabled      = true
 
   azure_active_directory_role_based_access_control {
-    azure_rbac_enabled = true
+    azure_rbac_enabled     = true
+    admin_group_object_ids = var.aks_admin_group_object_ids # with local accounts off, this group is the way in
   }
 
   oms_agent {

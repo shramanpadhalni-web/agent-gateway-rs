@@ -52,3 +52,8 @@ variable "capacity_ktpm" {
   type        = number
   default     = 100
 }
+
+variable "aks_admin_group_object_ids" {
+  description = "Entra ID groups with cluster admin; required because local accounts are disabled"
+  type        = list(string)
+}
