@@ -1,0 +1,22 @@
+# Benchmark config: one mock provider on 127.0.0.1:9001, one key with
+# limits high enough never to trigger. Token: bench-key
+listen = "127.0.0.1:8080"
+
+[[providers]]
+name = "mock"
+base_url = "http://127.0.0.1:9001/v1"
+
+[[models]]
+name = "chat-default"
+routes = [{ provider = "mock", model = "mock-1" }]
+input_per_mtok = 3.0
+output_per_mtok = 15.0
+
+[[keys]]
+id = "bench"
+key_sha256 = "b0962662e937d44c699c8305d90cbf190b3150c59b13863d1380b5cc3c711bb7"
+rpm = 100000000
+tpm = 100000000000
+monthly_budget_usd = 1000000.0
+allowed_tools = ["search_docs"]
+redact_pii = true

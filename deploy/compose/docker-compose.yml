@@ -1,0 +1,20 @@
+# Local demo: the gateway in front of two mock providers, the first one flaky.
+#   docker compose -f deploy/compose/docker-compose.yml up
+#   curl -s localhost:8080/v1/chat/completions -H 'Authorization: Bearer demo-key' \
+#     -H 'Content-Type: application/json' \
+#     -d '{"model":"chat-default","messages":[{"role":"user","content":"mail me at jo@example.com"}]}'
+services:
+  gateway:
+    image: ghcr.io/shramanpadhalni-web/agent-gateway:latest
+    build: ../..
+    ports: ["8080:8080"]
+    volumes: ["../../gateway.example.toml:/etc/agent-gateway/gateway.toml:ro"]
+    depends_on: [mock-primary, mock-secondary]
+  mock-primary:
+    image: ghcr.io/shramanpadhalni-web/agent-gateway:latest
+    entrypoint: ["/usr/local/bin/mock-llm"]
+    environment: { MOCK_LISTEN: "0.0.0.0:9001", MOCK_FAIL_EVERY: "3" }
+  mock-secondary:
+    image: ghcr.io/shramanpadhalni-web/agent-gateway:latest
+    entrypoint: ["/usr/local/bin/mock-llm"]
+    environment: { MOCK_LISTEN: "0.0.0.0:9001" }

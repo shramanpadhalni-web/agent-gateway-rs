@@ -1,0 +1,11 @@
+# Release image: packs the exact binaries the release workflow built, tested
+# and attested, rather than compiling a second time. Built for amd64 and arm64.
+FROM gcr.io/distroless/cc-debian12:nonroot
+ARG TARGETARCH
+COPY dist/linux-${TARGETARCH}/agent-gateway /usr/local/bin/agent-gateway
+COPY dist/linux-${TARGETARCH}/mock-llm /usr/local/bin/mock-llm
+USER 65532:65532
+EXPOSE 8080
+ENV GATEWAY_CONFIG=/etc/agent-gateway/gateway.toml
+HEALTHCHECK NONE
+ENTRYPOINT ["/usr/local/bin/agent-gateway"]

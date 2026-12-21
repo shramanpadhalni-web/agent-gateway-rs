@@ -1,0 +1,34 @@
+# One ApplicationSet, every cluster. Each cluster registered in Argo CD carries
+# labels: env (dev | staging | prod) and target (aws | azure | gcp | onprem | sovereign).
+# Argo CD pulls from Git; no pipeline holds cluster credentials.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: agent-gateway
+  namespace: argocd
+spec:
+  goTemplate: true
+  generators:
+    - clusters:
+        selector:
+          matchExpressions:
+            - { key: env, operator: In, values: [dev, staging, prod] }
+  template:
+    metadata:
+      name: 'agent-gateway-{{.name}}'
+    spec:
+      project: ai-platform
+      source:
+        repoURL: https://github.com/shramanpadhalni-web/agent-gateway-rs
+        targetRevision: main
+        path: deploy/helm/agent-gateway
+        helm:
+          valueFiles:
+            - '../../gitops/envs/{{index .metadata.labels "env"}}/values.yaml'
+            - '../../gitops/targets/{{index .metadata.labels "target"}}.yaml'
+      destination:
+        server: '{{.server}}'
+        namespace: ai-gateway
+      syncPolicy:
+        automated: { prune: true, selfHeal: true }
+        syncOptions: [CreateNamespace=true]

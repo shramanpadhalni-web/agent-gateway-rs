@@ -1,0 +1,14 @@
+# EKS: Bedrock over PrivateLink, key from Secrets Manager via the CSI driver.
+envFromSecret: bedrock-api-key
+config: |
+  listen = "0.0.0.0:8080"
+  [[providers]]
+  name = "bedrock"
+  base_url = "https://bedrock-runtime.eu-central-1.amazonaws.com/openai/v1"
+  auth = { kind = "bearer_env", env = "BEDROCK_API_KEY" }
+  [[models]]
+  name = "chat-default"
+  routes = [{ provider = "bedrock", model = "REPLACE_WITH_BEDROCK_MODEL_ID" }]
+  input_per_mtok = 3.0
+  output_per_mtok = 15.0
+  # [[keys]] come from the platform team's key registry

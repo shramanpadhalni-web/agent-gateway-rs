@@ -1,0 +1,18 @@
+# AKS: Azure OpenAI over a private endpoint, Entra token via workload identity.
+serviceAccount:
+  name: agent-gateway
+  annotations:
+    azure.workload.identity/client-id: REPLACE_WITH_TERRAFORM_OUTPUT_gateway_client_id
+podLabels:
+  azure.workload.identity/use: "true"
+config: |
+  listen = "0.0.0.0:8080"
+  [[providers]]
+  name = "aoai"
+  base_url = "https://REPLACE_WITH_RESOURCE.openai.azure.com/openai/v1"
+  auth = { kind = "azure_workload_identity" }
+  [[models]]
+  name = "chat-default"
+  routes = [{ provider = "aoai", model = "chat" }]
+  input_per_mtok = 2.5
+  output_per_mtok = 10.0

@@ -1,0 +1,104 @@
+# Every push and pull request: the code, the chart, the infrastructure and the
+# image are all checked before anything can be released.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --release --locked
+      - name: Benchmark smoke run (Rust vs Python gateway)
+        run: |
+          python3 -m venv bench/.venv
+          bench/.venv/bin/pip install -q fastapi uvicorn httpx
+          bench/run.sh 16 5
+
+  supply-chain:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check advisories licenses bans sources
+
+  helm:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Lint and render the chart for every target
+        run: |
+          helm lint deploy/helm/agent-gateway
+          for t in deploy/gitops/targets/*.yaml; do
+            echo "--- $t"
+            helm template gw deploy/helm/agent-gateway -f deploy/gitops/envs/prod/values.yaml -f "$t" > /tmp/out.yaml
+            docker run --rm -i ghcr.io/yannh/kubeconform:latest -strict -summary < /tmp/out.yaml
+          done
+
+  terraform:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        cloud: [aws, azure, gcp]
+    defaults:
+      run:
+        working-directory: deploy/terraform/${{ matrix.cloud }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+
+  policy:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Static security checks on Dockerfiles, chart and Terraform
+        run: |
+          pipx install checkov
+          checkov -d . --config-file .checkov.yaml
+
+  image:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the image (not pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: agent-gateway:ci
+      - name: Smoke test the image (gateway in front of two mock providers)
+        run: |
+          docker network create t
+          docker run -d --name mock-primary --network t --entrypoint /usr/local/bin/mock-llm \
+            -e MOCK_LISTEN=0.0.0.0:9001 -e MOCK_FAIL_EVERY=1 agent-gateway:ci
+          docker run -d --name mock-secondary --network t --entrypoint /usr/local/bin/mock-llm \
+            -e MOCK_LISTEN=0.0.0.0:9001 agent-gateway:ci
+          docker run -d --name gw --network t -p 8080:8080 \
+            -v "$PWD/gateway.example.toml:/etc/agent-gateway/gateway.toml:ro" agent-gateway:ci
+          for i in $(seq 30); do curl -sf localhost:8080/healthz && break; sleep 1; done
+          out=$(curl -sS -D - localhost:8080/v1/chat/completions -H 'Authorization: Bearer demo-key' \
+            -H 'Content-Type: application/json' \
+            -d '{"model":"chat-default","messages":[{"role":"user","content":"mail me at jo@example.com"}]}')
+          echo "$out"
+          echo "$out" | grep -qi 'x-gateway-provider: secondary'
+          echo "$out" | grep -q '\[EMAIL\]'
+          docker logs gw

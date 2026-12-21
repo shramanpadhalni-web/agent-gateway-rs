@@ -1,0 +1,14 @@
+# On-prem Kubernetes: open-weight models served by vLLM in the same cluster.
+# vLLM exposes the OpenAI API, so the gateway needs no adapter.
+networkPolicy:
+  egressCIDRs: ["10.0.0.0/8"]
+config: |
+  listen = "0.0.0.0:8080"
+  [[providers]]
+  name = "vllm"
+  base_url = "http://vllm.inference.svc.cluster.local:8000/v1"
+  [[models]]
+  name = "chat-default"
+  routes = [{ provider = "vllm", model = "REPLACE_WITH_SERVED_MODEL_NAME" }]
+  input_per_mtok = 0.0   # count tokens anyway: capacity planning and chargeback
+  output_per_mtok = 0.0

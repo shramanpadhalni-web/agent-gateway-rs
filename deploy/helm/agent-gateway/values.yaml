@@ -1,0 +1,59 @@
+# Deploy by digest, not tag: the digest is what CI signed and what GitOps pins.
+image:
+  repository: ghcr.io/shramanpadhalni-web/agent-gateway
+  digest: ""          # sha256:... set per environment by the promote workflow
+  tag: "0.1.0"        # used only when digest is empty
+  pullPolicy: IfNotPresent
+
+replicas: 3
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 20
+  targetCPUUtilizationPercentage: 60
+
+# Cloud identity for the pod. Annotations differ per cloud:
+#   EKS Pod Identity: none (association made in Terraform)
+#   AKS: azure.workload.identity/client-id: <client id>
+#   GKE: iam.gke.io/gcp-service-account: <gsa email>
+serviceAccount:
+  name: agent-gateway
+  annotations: {}
+podLabels: {}           # AKS needs azure.workload.identity/use: "true"
+
+# Provider API keys, if any, from an existing Secret (synced from the cloud's
+# vault by External Secrets or the CSI driver). Workload identity needs none.
+envFromSecret: ""
+
+# The gateway config (gateway.toml), as text.
+config: |
+  listen = "0.0.0.0:8080"
+  [[providers]]
+  name = "primary"
+  base_url = "http://mock:9001/v1"
+  [[models]]
+  name = "chat-default"
+  routes = [{ provider = "primary", model = "mock-1" }]
+  input_per_mtok = 3.0
+  output_per_mtok = 15.0
+  [[keys]]
+  id = "demo"
+  key_sha256 = "c48a01f49fd0f2cc404bc3cbbc80e91457a3d41bb429a695243de4c61794155c"
+  rpm = 600
+  tpm = 200000
+  monthly_budget_usd = 50.0
+
+resources:
+  requests: { cpu: 250m, memory: 64Mi }
+  limits: { cpu: "2", memory: 256Mi }
+
+# Only the namespaces that hold agents may call the gateway; the gateway may
+# call only DNS and the provider endpoints' CIDRs (private endpoint subnets).
+networkPolicy:
+  enabled: true
+  allowFromNamespaces: [agents]
+  egressCIDRs: ["10.0.0.0/8"]
+
+service:
+  type: ClusterIP
+  port: 8080

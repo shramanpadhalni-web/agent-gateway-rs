@@ -1,0 +1,19 @@
+# Supply-chain policy, enforced in CI by cargo-deny.
+[advisories]
+yanked = "deny"
+
+[licenses]
+allow = [
+  "Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC",
+  "Unicode-3.0", "Zlib", "CDLA-Permissive-2.0", "OpenSSL", "MPL-2.0",
+]
+confidence-threshold = 0.9
+
+[bans]
+multiple-versions = "warn"
+wildcards = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-git = ["https://github.com/shramanpadhalni-web/python-authors-rust-runs"]

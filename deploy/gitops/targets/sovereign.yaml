@@ -1,0 +1,17 @@
+# Sovereign or air-gapped: images from the in-country registry, models in the
+# boundary (a sovereign cloud region's model service or a local runtime), no
+# route out. Mirror images with deploy/airgap/bundle.sh.
+image:
+  repository: registry.sovereign.internal/ai/agent-gateway
+networkPolicy:
+  egressCIDRs: ["10.0.0.0/8"]
+config: |
+  listen = "0.0.0.0:8080"
+  [[providers]]
+  name = "in-boundary"
+  base_url = "http://local-models.inference.svc.cluster.local:8000/v1"
+  [[models]]
+  name = "chat-default"
+  routes = [{ provider = "in-boundary", model = "REPLACE_WITH_SERVED_MODEL_NAME" }]
+  input_per_mtok = 0.0
+  output_per_mtok = 0.0

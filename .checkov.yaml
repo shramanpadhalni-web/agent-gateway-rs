@@ -1,0 +1,18 @@
+# Checks skipped on purpose, each with the reason. Everything else must pass.
+skip-path:
+  - bench/.venv
+  - target
+skip-check:
+  - CKV_GHA_7        # promote takes a digest input by design; it verifies the signature first
+  - CKV_TF_1         # registry modules pinned by version range; pin by hash in your own landing zone
+  - CKV_AWS_394      # AZ list is sliced to three; acceptable for a reference
+  - CKV2_AWS_57      # Bedrock API key rotation runs outside Terraform (re-issue and update the secret)
+  - CKV_AZURE_117    # disk encryption set: needs a customer-managed key per your key policy
+  - CKV_AZURE_227    # host encryption: needs subscription feature registration first
+  - CKV_AZURE_170    # paid SLA tier is set for prod; dev runs Free
+  - CKV2_AZURE_22    # customer-managed key for Azure OpenAI: depends on your key policy
+  - CKV_GCP_12       # Autopilot enforces network policy (Dataplane V2)
+  - CKV_GCP_69       # Autopilot always runs the GKE metadata server
+  - CKV_GCP_61       # intranode visibility: not configurable on Autopilot
+  - CKV_GCP_65       # Google Groups for RBAC is an org-level setting
+  - CKV_AZURE_247    # outbound restricted with an EMPTY allow-list (stricter than the rule expects)

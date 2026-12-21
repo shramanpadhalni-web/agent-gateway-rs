@@ -1,0 +1,17 @@
+# GKE: Vertex AI through the Private Service Connect endpoint, token from the
+# metadata server via Workload Identity.
+serviceAccount:
+  name: agent-gateway
+  annotations:
+    iam.gke.io/gcp-service-account: REPLACE_WITH_TERRAFORM_OUTPUT_gateway_gsa
+config: |
+  listen = "0.0.0.0:8080"
+  [[providers]]
+  name = "vertex"
+  base_url = "https://europe-west3-aiplatform.googleapis.com/v1/projects/REPLACE_PROJECT/locations/europe-west3/endpoints/openapi"
+  auth = { kind = "gcp_metadata" }
+  [[models]]
+  name = "chat-default"
+  routes = [{ provider = "vertex", model = "REPLACE_WITH_VERTEX_MODEL_ID" }]
+  input_per_mtok = 0.3
+  output_per_mtok = 2.5

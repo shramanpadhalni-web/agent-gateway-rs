@@ -1,0 +1,65 @@
+# Ship a product publicly without publishing its source.
+#
+# Put this workflow in the PRIVATE repository. On a version tag it builds the
+# binaries and image there, then publishes only the artifacts to a PUBLIC
+# showcase repository (README, docs, examples, releases) and a public image.
+# The public repo never receives a line of source.
+#
+# Needs a GitHub App installed on the public repo with "Contents: write";
+# store its id and private key as PUBLIC_RELEASER_APP_ID / _KEY secrets here.
+name: publish-to-showcase
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container: rust:1-bookworm
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release --locked
+      - run: |
+          mkdir out
+          tar -C target/release -czf out/product-${GITHUB_REF_NAME}-x86_64-linux.tar.gz product
+          cd out && sha256sum * > SHA256SUMS
+      - uses: actions/attest-build-provenance@v2   # proves which workflow built it
+        with:
+          subject-path: out/*
+      - uses: actions/upload-artifact@v4
+        with: { name: out, path: out/ }
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: out, path: out }
+      - id: app
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.PUBLIC_RELEASER_APP_ID }}
+          private-key: ${{ secrets.PUBLIC_RELEASER_APP_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: product-showcase
+      - name: Release in the public repository
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" out/* \
+            --repo "${{ github.repository_owner }}/product-showcase" \
+            --title "$GITHUB_REF_NAME" \
+            --notes "Binaries only. Licence: see LICENSE-BINARY in the repository."
+
+# What this does and does not protect:
+# - Compiled Rust is hard to turn back into readable source; Python is not, even
+#   as .pyc. Keep anything you want protected in the compiled part.
+# - Publish a binary licence (use allowed, redistribution and reverse
+#   engineering not) alongside the releases.
+# - Container images can be public while their Dockerfile and source stay private.

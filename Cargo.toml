@@ -1,0 +1,33 @@
+[package]
+name = "agent-gateway"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "OpenAI-compatible AI gateway in Rust: limits, budgets, PII redaction, tool firewall, fallback, streaming, cost accounting"
+
+[dependencies]
+anyhow = "1.0.105"
+axum = "0.8.9"
+bytes = "1.12.2"
+ctxpack-core = { git = "https://github.com/shramanpadhalni-web/python-authors-rust-runs", version = "0.1.0" }
+futures-util = "0.3.34"
+hex = "0.4.3"
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "stream", "rustls", "http2"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+tokio = { version = "1.55.0", features = ["full"] }
+toml = "1.2.3"
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["json", "env-filter"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = true
+
+[dev-dependencies]
+tokio = { version = "1.55.0", features = ["full"] }

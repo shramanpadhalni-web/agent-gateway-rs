@@ -1,0 +1,41 @@
+{
+  "env": {
+    "cpus": 2,
+    "python": "3.13.18",
+    "machine": "x86_64",
+    "concurrency": 32,
+    "seconds": 15
+  },
+  "direct": {
+    "requests": 984248,
+    "errors": 0,
+    "rps": 65617,
+    "mean_us": 487,
+    "p50_us": 396,
+    "p99_us": 1423
+  },
+  "gateways": [
+    {
+      "gateway": "rust",
+      "rps": 20254,
+      "errors": 0,
+      "mean_us": 1579,
+      "p50_us": 1545,
+      "p99_us": 2841,
+      "overhead_p50_us": 1149,
+      "overhead_p99_us": 1418,
+      "rss_mb": 12.2
+    },
+    {
+      "gateway": "python",
+      "rps": 1040,
+      "errors": 0,
+      "mean_us": 30794,
+      "p50_us": 10422,
+      "p99_us": 195246,
+      "overhead_p50_us": 10026,
+      "overhead_p99_us": 193823,
+      "rss_mb": 148.0
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+# Promote a released image to an environment by opening a pull request that
+# changes one line: the digest in deploy/gitops/envs/<env>/values.yaml.
+# Argo CD applies it after merge. Production needs approval: configure the
+# "prod" GitHub environment with required reviewers.
+name: promote
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [dev, staging, prod]
+      digest:
+        description: "sha256:... from the release notes"
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+
+jobs:
+  promote:
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: sigstore/cosign-installer@v3
+      - name: Refuse anything this repository did not build and sign
+        run: |
+          cosign verify "ghcr.io/${{ github.repository_owner }}/agent-gateway@${{ inputs.digest }}" \
+            --certificate-identity-regexp "https://github.com/${{ github.repository }}/.github/workflows/release.yml@" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
+      - name: Pin the digest
+        run: |
+          f=deploy/gitops/envs/${{ inputs.environment }}/values.yaml
+          sed -i "s|^  digest: .*|  digest: \"${{ inputs.digest }}\"|" "$f"
+          git diff
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          branch: promote/${{ inputs.environment }}
+          title: "Promote agent-gateway to ${{ inputs.environment }}"
+          commit-message: "promote ${{ inputs.environment }} to ${{ inputs.digest }}"
+          body: "Signed image verified. Merging lets Argo CD roll it out."

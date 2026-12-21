@@ -1,0 +1,6 @@
+apiVersion: v2
+name: agent-gateway
+description: OpenAI-compatible AI gateway in Rust. Same chart on EKS, AKS, GKE, on-prem and sovereign clusters.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

@@ -1,0 +1,39 @@
+# Example config. Provider keys come from environment variables; client keys
+# are SHA-256 hashes:  printf '%s' "$TOKEN" | sha256sum
+listen = "0.0.0.0:8080"
+
+[breaker]
+failures = 5          # consecutive failures before a provider is skipped
+cooldown_ms = 10000   # how long it is skipped
+
+# Any OpenAI-compatible endpoint: a cloud model service reached over a private
+# endpoint, an in-cluster vLLM, or another gateway.
+[[providers]]
+name = "primary"
+base_url = "http://mock-primary:9001/v1"
+api_key_env = "PRIMARY_API_KEY"
+timeout_ms = 60000
+
+[[providers]]
+name = "secondary"
+base_url = "http://mock-secondary:9001/v1"
+api_key_env = "SECONDARY_API_KEY"
+
+[[models]]
+name = "chat-default"
+routes = [
+  { provider = "primary", model = "large-model-v1" },
+  { provider = "secondary", model = "large-model-v1" },
+]
+input_per_mtok = 3.0
+output_per_mtok = 15.0
+
+[[keys]]
+id = "demo"
+# sha256("demo-key")
+key_sha256 = "c48a01f49fd0f2cc404bc3cbbc80e91457a3d41bb429a695243de4c61794155c"
+rpm = 600
+tpm = 200000
+monthly_budget_usd = 50.0
+allowed_tools = ["search_docs", "get_invoice"]
+redact_pii = true

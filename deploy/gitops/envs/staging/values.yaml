@@ -1,0 +1,5 @@
+# staging: written by the promote workflow. Only the digest changes between
+# environments; everything else is reviewed in the pull request.
+image:
+  digest: ""   # sha256:..., the exact image CI built, scanned and signed
+replicas: 2
