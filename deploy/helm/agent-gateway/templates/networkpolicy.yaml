@@ -2,6 +2,7 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: {{ include "gw.name" . }}
 spec:
   podSelector:

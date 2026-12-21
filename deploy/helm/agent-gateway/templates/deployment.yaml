@@ -1,6 +1,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: {{ include "gw.name" . }}
   labels: {{- include "gw.labels" . | nindent 4 }}
 spec:

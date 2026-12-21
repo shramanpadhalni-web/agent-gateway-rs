@@ -16,3 +16,4 @@ skip-check:
   - CKV_GCP_61       # intranode visibility: not configurable on Autopilot
   - CKV_GCP_65       # Google Groups for RBAC is an org-level setting
   - CKV_AZURE_247    # outbound restricted with an EMPTY allow-list (stricter than the rule expects)
+  - CKV_K8S_21       # namespace is set at install time (Argo CD destination: ai-gateway); the chart renders into "default" only in the scan
